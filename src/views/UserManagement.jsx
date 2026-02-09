@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Filter, Download, MoreVertical, Plus, ExternalLink, Trash2, ShieldOff, ShieldCheck, Eye, Loader2, Pencil, X, Save } from 'lucide-react';
-import { supabase } from '../supabase';
+import { Search, Filter, Download, MoreVertical, Plus, ExternalLink, Trash2, ShieldOff, ShieldCheck, Eye, Loader2, Pencil, X, Save, Camera, Smartphone, User } from 'lucide-react';
+import { supabase, uploadImage } from '../supabase';
 
 const UserManagement = () => {
     const [users, setUsers] = useState([]);
@@ -113,10 +113,30 @@ const UserManagement = () => {
         setEditingUser(prev => ({ ...prev, [name]: value }));
     };
 
+    const handleImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setEditingUser(prev => ({ ...prev, profileImage: reader.result }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     const handleUpdateUser = async (e) => {
         e.preventDefault();
         setIsSaving(true);
         try {
+            // Upload new image if it's a data URL (meaning it was changed)
+            let profileImageUrl = editingUser.profileImage;
+            if (profileImageUrl && profileImageUrl.startsWith('data:')) {
+                const timestamp = Date.now();
+                const emailSlug = editingUser.email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
+                const fileName = `profile_${emailSlug}_${timestamp}.png`;
+                profileImageUrl = await uploadImage(profileImageUrl, fileName);
+            }
+
             const { error } = await supabase
                 .from('users')
                 .update({
@@ -127,7 +147,8 @@ const UserManagement = () => {
                     company: editingUser.company,
                     website: editingUser.website,
                     address: editingUser.address,
-                    telephone: editingUser.telephone
+                    telephone: editingUser.telephone,
+                    profile_image_url: profileImageUrl
                 })
                 .eq('id', editingUser.id);
 
@@ -136,6 +157,7 @@ const UserManagement = () => {
             setIsEditModalOpen(false);
             fetchUsers();
         } catch (error) {
+            console.error('Update error:', error);
             alert('Update failed: ' + error.message);
         } finally {
             setIsSaving(false);
@@ -384,6 +406,7 @@ const UserManagement = () => {
             </div>
 
             {/* Edit Modal */}
+            {/* Edit Modal - Enhanced UI */}
             {isEditModalOpen && (
                 <div style={{
                     position: 'fixed',
@@ -391,43 +414,104 @@ const UserManagement = () => {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    background: 'rgba(15, 23, 42, 0.4)',
+                    background: 'rgba(15, 23, 42, 0.6)', // Darker overlay
                     backdropFilter: 'blur(8px)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 1000,
-                    padding: '2rem'
+                    padding: '1rem'
                 }} onClick={() => setIsEditModalOpen(false)}>
-                    <div className="glass-card" style={{
+                    <div className="glass-card animate-scale-in" style={{
                         maxWidth: '800px',
                         width: '100%',
                         maxHeight: '90vh',
                         overflowY: 'auto',
-                        padding: 0
+                        padding: 0,
+                        background: 'white',
+                        borderRadius: '1.5rem',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
                     }} onClick={e => e.stopPropagation()}>
+
+                        {/* Header with gradient background */}
                         <header style={{
-                            padding: '1.5rem 2rem',
-                            borderBottom: '1px solid #f1f5f9',
+                            padding: '2rem',
+                            background: 'linear-gradient(to right, #f8fafc, #ffffff)',
+                            borderBottom: '1px solid #e2e8f0',
                             display: 'flex',
-                            alignItems: 'center',
+                            alignItems: 'start',
                             justifyContent: 'space-between',
-                            background: 'white'
+                            position: 'relative',
+                            overflow: 'hidden'
                         }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                <div style={{ background: '#ecfdf5', color: '#10b981', padding: '0.75rem', borderRadius: '0.75rem' }}>
-                                    <Pencil size={20} />
+                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+                                {/* Profile Picture Editor */}
+                                <div style={{ position: 'relative' }}>
+                                    <div style={{
+                                        width: '80px',
+                                        height: '80px',
+                                        borderRadius: '50%',
+                                        overflow: 'hidden',
+                                        border: '3px solid white',
+                                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                                        background: '#f1f5f9'
+                                    }}>
+                                        {editingUser.profileImage ? (
+                                            <img src={editingUser.profileImage} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                        ) : (
+                                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e2e8f0' }}>
+                                                <User size={40} color="#94a3b8" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <label htmlFor="edit-pfp-upload" style={{
+                                        position: 'absolute',
+                                        bottom: '0',
+                                        right: '0',
+                                        background: 'var(--primary)',
+                                        color: 'white',
+                                        borderRadius: '50%',
+                                        width: '28px',
+                                        height: '28px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        border: '2px solid white',
+                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                    }}>
+                                        <Camera size={14} />
+                                    </label>
+                                    <input
+                                        type="file"
+                                        id="edit-pfp-upload"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={handleImageChange}
+                                    />
                                 </div>
+
                                 <div>
-                                    <h2 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0 }}>Edit User Profile</h2>
-                                    <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>ID: {editingUser.id.substring(0, 8)}...</p>
+                                    <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1e293b', marginBottom: '0.25rem' }}>Edit User Profile</h2>
+                                    <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>Update details for {editingUser.fullname}</p>
                                 </div>
                             </div>
+
                             <button
                                 onClick={() => setIsEditModalOpen(false)}
-                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.5rem' }}
+                                style={{
+                                    background: '#f1f5f9',
+                                    border: 'none',
+                                    borderRadius: '0.5rem',
+                                    padding: '0.5rem',
+                                    color: '#64748b',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s'
+                                }}
+                                onMouseEnter={(e) => e.target.style.background = '#e2e8f0'}
+                                onMouseLeave={(e) => e.target.style.background = '#f1f5f9'}
                             >
-                                <X size={24} />
+                                <X size={20} />
                             </button>
                         </header>
 
@@ -435,51 +519,58 @@ const UserManagement = () => {
                             <div className="form-grid">
                                 <div className="form-group">
                                     <label>Full Name</label>
-                                    <input type="text" name="fullname" className="form-input" value={editingUser.fullname} onChange={handleEditChange} required />
+                                    <input type="text" name="fullname" className="form-input" value={editingUser.fullname} onChange={handleEditChange} required placeholder="Ex. Juan Dela Cruz" />
                                 </div>
                                 <div className="form-group">
                                     <label>Email Address</label>
-                                    <input type="email" name="email" className="form-input" value={editingUser.email} onChange={handleEditChange} required />
+                                    <input type="email" name="email" className="form-input" value={editingUser.email} onChange={handleEditChange} required placeholder="Ex. juan@primetech.com" />
                                 </div>
                                 <div className="form-group">
                                     <label>Position</label>
-                                    <input type="text" name="position" className="form-input" value={editingUser.position} onChange={handleEditChange} required />
+                                    <input type="text" name="position" className="form-input" value={editingUser.position} onChange={handleEditChange} required placeholder="Ex. Sales Manager" />
                                 </div>
                                 <div className="form-group">
                                     <label>Company / Territory</label>
-                                    <input type="text" name="company" className="form-input" value={editingUser.company} onChange={handleEditChange} required />
+                                    <input type="text" name="company" className="form-input" value={editingUser.company} onChange={handleEditChange} required placeholder="Ex. NCR" />
                                 </div>
                                 <div className="form-group">
                                     <label>Mobile Number</label>
-                                    <input type="text" name="phone" className="form-input" value={editingUser.phone} onChange={handleEditChange} />
+                                    <input type="text" name="phone" className="form-input" value={editingUser.phone} onChange={handleEditChange} placeholder="+63 9XX XXX XXXX" />
                                 </div>
                                 <div className="form-group">
                                     <label>Telephone</label>
-                                    <input type="text" name="telephone" className="form-input" value={editingUser.telephone} onChange={handleEditChange} />
+                                    <input type="text" name="telephone" className="form-input" value={editingUser.telephone} onChange={handleEditChange} placeholder="(02) XXX XXXX" />
                                 </div>
                                 <div className="form-group">
                                     <label>Website</label>
-                                    <input type="text" name="website" className="form-input" value={editingUser.website} onChange={handleEditChange} />
+                                    <input type="text" name="website" className="form-input" value={editingUser.website} onChange={handleEditChange} placeholder="www.example.com" />
                                 </div>
                                 <div className="form-group full-width">
                                     <label>Office Address</label>
                                     <textarea
                                         name="address"
                                         className="form-input"
-                                        rows="2"
-                                        style={{ resize: 'none' }}
+                                        rows="3"
+                                        style={{ resize: 'vertical', minHeight: '80px' }}
                                         value={editingUser.address}
                                         onChange={handleEditChange}
+                                        placeholder="Full business address"
                                     ></textarea>
                                 </div>
                             </div>
 
-                            <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                            <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
                                 <button
                                     type="button"
                                     onClick={() => setIsEditModalOpen(false)}
-                                    className="btn btn-secondary"
-                                    style={{ width: 'auto', padding: '0.75rem 1.5rem' }}
+                                    className="btn"
+                                    style={{
+                                        width: 'auto',
+                                        padding: '0.75rem 1.5rem',
+                                        background: 'white',
+                                        border: '1px solid #e2e8f0',
+                                        color: '#64748b'
+                                    }}
                                 >
                                     Cancel
                                 </button>
@@ -487,12 +578,18 @@ const UserManagement = () => {
                                     type="submit"
                                     disabled={isSaving}
                                     className="btn btn-primary"
-                                    style={{ width: 'auto', padding: '0.75rem 2.5rem' }}
+                                    style={{
+                                        width: 'auto',
+                                        padding: '0.75rem 2rem',
+                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                                    }}
                                 >
                                     {isSaving ? (
-                                        <Loader2 className="animate-spin" size={18} />
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                            <Loader2 className="animate-spin" size={18} /> Saving...
+                                        </div>
                                     ) : (
-                                        <>Save Changes <Save size={18} style={{ marginLeft: '8px' }} /></>
+                                        <>Save Changes</>
                                     )}
                                 </button>
                             </div>

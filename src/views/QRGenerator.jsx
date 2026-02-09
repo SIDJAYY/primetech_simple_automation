@@ -14,10 +14,42 @@ const QRGenerator = ({
     downloadQR,
     downloadBack
 }) => {
+    const STANDARD_AREAS = [
+        "NCR",
+        "CENTRAL LUZON",
+        "SOUTHERN LUZON",
+        "NORTHERN LUZON",
+        "VISAYAS",
+        "NESMIN",
+        "WESMIN",
+        "METRO MANILA"
+    ];
+
     const [previewUrl, setPreviewUrl] = React.useState(null);
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        const { name, value } = e.target;
+
+        // Custom validation for Area "OTHERS" selection
+        if (name === 'area_select') {
+            if (value === 'OTHERS') {
+                // Clear the area so the input shows empty or placeholder
+                setFormData({ ...formData, area: '' });
+            } else {
+                setFormData({ ...formData, area: value });
+            }
+            return;
+        }
+
+        // Phone number validation: Allow only digits and '+'
+        if (name === 'phone' || name === 'phone2') {
+            if (/^[0-9+]*$/.test(value)) {
+                setFormData({ ...formData, [name]: value });
+            }
+            return;
+        }
+
+        setFormData({ ...formData, [name]: value });
     };
 
     const handleImageChange = (e) => {
@@ -192,15 +224,33 @@ const QRGenerator = ({
                                     </div>
                                     <div className="form-group">
                                         <label>Area / Region</label>
-                                        <select name="area" className="form-input" value={formData.area} onChange={handleChange}>
-                                            <option value="NCR">NCR</option>
-                                            <option value="CENTRAL LUZON">CENTRAL LUZON</option>
-                                            <option value="SOUTHERN LUZON">SOUTHERN LUZON</option>
-                                            <option value="NORTHERN LUZON">NORTHERN LUZON</option>
-                                            <option value="VISAYAS">VISAYAS</option>
-                                            <option value="NESMIN">NESMIN</option>
-            
+                                        <select
+                                            name="area_select"
+                                            className="form-input"
+                                            value={STANDARD_AREAS.includes(formData.area) ? formData.area : 'OTHERS'}
+                                            onChange={handleChange}
+                                        >
+                                            {STANDARD_AREAS.map(area => (
+                                                <option key={area} value={area}>{area}</option>
+                                            ))}
+                                            <option value="OTHERS">OTHERS (Specify)</option>
                                         </select>
+
+                                        {/* Show text input if OTHERS is selected (or if area is not in standard list) */}
+                                        {!STANDARD_AREAS.includes(formData.area) && (
+                                            <div className="animate-fade-in" style={{ marginTop: '0.5rem' }}>
+                                                <input
+                                                    type="text"
+                                                    name="area"
+                                                    className="form-input"
+                                                    placeholder="Enter specific area/region"
+                                                    required
+                                                    value={formData.area}
+                                                    onChange={handleChange}
+                                                    style={{ borderColor: 'var(--primary)', background: '#f8fafc' }}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="form-group">
                                         <label>Email Address</label>

@@ -176,6 +176,33 @@ const QRGenerator = ({
                                         </div>
                                     </div>
 
+                                    <div className="form-group full-width" style={{ padding: '1rem', background: '#f8fafc', borderRadius: '0.5rem', border: '1px dashed #cbd5e1' }}>
+                                        <label>Recover Old QR (Optional)</label>
+                                        <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.5rem' }}>Paste the full URL from an old printed QR code to link it to this new profile.</p>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="https://your-domain.com/?mode=scan&id=OLD_UUID..."
+                                            value={formData.oldId}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                // Extract ID from URL if pasted, else just use the value
+                                                let extractedId = val;
+                                                try {
+                                                    const url = new URL(val);
+                                                    const idParams = url.searchParams.get('id');
+                                                    if (idParams) extractedId = idParams;
+                                                } catch (err) {}
+                                                setFormData({ ...formData, oldId: extractedId });
+                                            }}
+                                        />
+                                        {formData.oldId && (
+                                            <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                <CheckCircle2 size={14} /> ID Detected: {formData.oldId}
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="form-group">
                                         <label>Full Name</label> <label style={{ color: 'red' }}>*</label>
                                         <input type="text" name="fullname" className="form-input" placeholder="Juan Dela Cruz" required value={formData.fullname} onChange={handleChange} />

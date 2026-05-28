@@ -143,7 +143,8 @@ function App() {
         email: '',
         website: 'www.pertua.com',
         address: '35 Santo Niño Street, Barangay San Antonio, Quezon City, 1105. Metro Manila',
-        profileImage: null
+        profileImage: null,
+        oldId: ''
     });
     const [qrValue, setQrValue] = useState('');
     const [qrStep, setQrStep] = useState('form'); // form, generating, success
@@ -521,21 +522,28 @@ function App() {
             // 2. Save Data to Supabase (Insert a new record)
             const fullPhone = formData.phone2 ? `${formData.phone} | ${formData.phone2}` : formData.phone;
 
+            const insertData = {
+                fullname: formData.fullname,
+                phone: fullPhone,
+                telephone: formData.telephone,
+                position: formData.position,
+                company: formData.company,
+                area: formData.area,
+                email: formData.email,
+                website: formData.website,
+                address: formData.address,
+                profile_image_url: profileImageUrl || formData.profileImage,
+                status: 'Active'
+            };
+
+            // If an old ID was provided, use it so the printed QR code works
+            if (formData.oldId && formData.oldId.trim() !== '') {
+                insertData.id = formData.oldId.trim();
+            }
+
             const { data: newUser, error: dbError } = await supabase
                 .from('users')
-                .insert({
-                    fullname: formData.fullname,
-                    phone: fullPhone,
-                    telephone: formData.telephone,
-                    position: formData.position,
-                    company: formData.company,
-                    area: formData.area,
-                    email: formData.email,
-                    website: formData.website,
-                    address: formData.address,
-                    profile_image_url: profileImageUrl || formData.profileImage,
-                    status: 'Active'
-                })
+                .insert(insertData)
                 .select()
                 .single();
 
